@@ -52,7 +52,23 @@ const el = {
   downloadsBtn: $('#downloadsBtn'),
   downloadsBar: $('#downloadsBar'),
   downloadsList: $('#downloadsList'),
-  downloadsClose: $('#downloadsClose')
+  downloadsClose: $('#downloadsClose'),
+  translateBtn: $('#translateBtn'),
+  storeBtn: $('#storeBtn'),
+  installApp: $('#installApp'),
+  bookmarksBtn: $('#bookmarksBtn'),
+  devtoolsBtn: $('#devtoolsBtn'),
+  downloadsModal: $('#downloadsModal'),
+  downloadsModalClose: $('#downloadsModalClose'),
+  downloadsClearBtn: $('#downloadsClearBtn'),
+  downloadsHistory: $('#downloadsHistory'),
+  bookmarksModal: $('#bookmarksModal'),
+  bookmarksModalClose: $('#bookmarksModalClose'),
+  bookmarksList: $('#bookmarksList'),
+  storeModal: $('#storeModal'),
+  storeModalClose: $('#storeModalClose'),
+  storeGrid: $('#storeGrid'),
+  installedApps: $('#installedApps')
 };
 
 function isNewTab(url) {
@@ -327,6 +343,37 @@ function setSendMode(stop) {
     : '<svg viewBox="0 0 24 24"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>';
 }
 
+const SYSTEM_BASE = 'Bạn là trợ lý AI tích hợp trong trình duyệt web tên "Logs". Trả lời ngắn gọn, hữu ích, bằng ngôn ngữ của người dùng (mặc định tiếng Việt).';
+
+async function streamInto(bubble, messages) {
+  const id = `ai${Date.now()}`;
+  currentAiId = id;
+  let acc = '';
+  let first = true;
+  const off = logs.ai.onDelta(({ id: rid, chunk }) => {
+    if (rid !== id) return;
+    if (first) { bubble.textContent = ''; first = false; }
+    acc += chunk;
+    bubble.textContent = acc;
+    el.aiMessages.scrollTop = el.aiMessages.scrollHeight;
+  });
+  try {
+    const res = await logs.ai.chat(id, messages);
+    off();
+    if (res.ok) {
+      if (!res.content) bubble.textContent = '(Không có phản hồi)';
+      return res.content;
+    }
+    if (res.aborted) bubble.textContent = acc || '(Đã dừng)';
+    else { bubble.classList.add('error'); bubble.textContent = res.error || 'Đã xảy ra lỗi.'; }
+  } catch (err) {
+    off();
+    bubble.classList.add('error');
+    bubble.textContent = String(err);
+  }
+  return null;
+}
+
 async function sendToAi(userText, { withContext = true } = {}) {
   if (aiBusy) return;
   const text = userText.trim();
@@ -340,56 +387,49 @@ async function sendToAi(userText, { withContext = true } = {}) {
   setSendMode(true);
   const bubble = addTyping();
 
-  // Build message payload
-  const messages = [];
-  let systemPrompt = 'Bạn là trợ lý AI tích hợp trong trình duyệt web tên "Logs". Trả lời ngắn gọn, hữu ích, bằng ngôn ngữ của người dùng (mặc định tiếng Việt).';
-
+  let systemPrompt = SYSTEM_BASE;
   if (withContext) {
     const ctx = await getPageContext();
     if (ctx && ctx.text) {
       systemPrompt += `\n\nNgười dùng đang xem trang:\nTiêu đề: ${ctx.title}\nURL: ${ctx.url}\nNội dung:\n"""${ctx.text}"""`;
     }
   }
-  messages.push({ role: 'system', content: systemPrompt });
   chat.push({ role: 'user', content: text });
-  // keep last ~10 turns for context
-  messages.push(...chat.slice(-10));
+  const messages = [{ role: 'system', content: systemPrompt }, ...chat.slice(-10)];
 
-  const id = `ai${Date.now()}`;
-  currentAiId = id;
-  let acc = '';
-  let first = true;
+  const content = await streamInto(bubble, messages);
+  if (content) chat.push({ role: 'assistant', content });
 
-  const off = logs.ai.onDelta(({ id: rid, chunk }) => {
-    if (rid !== id) return;
-    if (first) { bubble.textContent = ''; first = false; }
-    acc += chunk;
-    bubble.textContent = acc;
-    el.aiMessages.scrollTop = el.aiMessages.scrollHeight;
-  });
+  aiBusy = false;
+  currentAiId = null;
+  setSendMode(false);
+  el.aiMessages.scrollTop = el.aiMessages.scrollHeight;
+}
 
-  try {
-    const res = await logs.ai.chat(id, messages);
-    off();
-    if (res.ok) {
-      chat.push({ role: 'assistant', content: res.content });
-      if (!res.content) bubble.textContent = '(Không có phản hồi)';
-    } else if (res.aborted) {
-      bubble.textContent = acc || '(Đã dừng)';
-    } else {
-      bubble.classList.add('error');
-      bubble.textContent = res.error || 'Đã xảy ra lỗi.';
-    }
-  } catch (err) {
-    off();
-    bubble.classList.add('error');
-    bubble.textContent = String(err);
-  } finally {
-    aiBusy = false;
-    currentAiId = null;
-    setSendMode(false);
-    el.aiMessages.scrollTop = el.aiMessages.scrollHeight;
-  }
+// AI Lens: ask the model about an image (needs a vision-capable model).
+async function askAboutImage(src) {
+  if (aiBusy || !src) return;
+  toggleAi(true);
+  addMessage('user', '✦ Hỏi AI về ảnh này');
+  const img = document.createElement('img');
+  img.src = src;
+  img.style.cssText = 'max-width:100%;border-radius:12px;margin-top:8px';
+  el.aiMessages.lastChild.querySelector('.bubble').appendChild(img);
+
+  aiBusy = true;
+  setSendMode(true);
+  const bubble = addTyping();
+  const messages = [
+    { role: 'system', content: SYSTEM_BASE },
+    { role: 'user', content: [
+      { type: 'text', text: 'Ảnh này là gì? Mô tả và cho tớ thông tin liên quan nếu nhận ra.' },
+      { type: 'image_url', image_url: { url: src } }
+    ] }
+  ];
+  await streamInto(bubble, messages);
+  aiBusy = false;
+  currentAiId = null;
+  setSendMode(false);
 }
 
 function autoGrow() {
@@ -622,8 +662,240 @@ logs.downloads.onDone(({ id, state }) => {
   }
 });
 
-el.downloadsBtn.onclick = () => { el.downloadsBar.hidden = !el.downloadsBar.hidden; };
 el.downloadsClose.onclick = () => { el.downloadsBar.hidden = true; };
+
+// ---------- Modals: helpers ----------
+function bindBackdrop(modal) {
+  modal.addEventListener('click', (e) => { if (e.target === modal) modal.hidden = true; });
+}
+[el.downloadsModal, el.bookmarksModal, el.storeModal].forEach(bindBackdrop);
+el.downloadsModalClose.onclick = () => { el.downloadsModal.hidden = true; };
+el.bookmarksModalClose.onclick = () => { el.bookmarksModal.hidden = true; };
+el.storeModalClose.onclick = () => { el.storeModal.hidden = true; };
+
+function timeAgo(ts) {
+  if (!ts) return '';
+  const d = new Date(ts);
+  return d.toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+}
+
+// ---------- Download history ----------
+async function openDownloadsModal() {
+  const history = await logs.downloads.history();
+  el.downloadsHistory.innerHTML = '';
+  if (!history.length) {
+    el.downloadsHistory.innerHTML = '<div class="list-empty">Chưa có lượt tải nào.</div>';
+  } else {
+    for (const d of history) {
+      const item = document.createElement('div');
+      item.className = 'list-item';
+      const ic = document.createElement('div');
+      ic.className = 'li-ic';
+      ic.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>';
+      const main = document.createElement('div');
+      main.className = 'li-main';
+      main.innerHTML = `<div class="li-title"></div><div class="li-sub"></div>`;
+      main.querySelector('.li-title').textContent = d.filename;
+      main.querySelector('.li-sub').textContent = `${humanSize(d.size)} · ${timeAgo(d.time)}`;
+      const actions = document.createElement('div');
+      actions.className = 'li-actions';
+      const openBtn = document.createElement('button');
+      openBtn.className = 'icon-btn small';
+      openBtn.title = 'Mở file';
+      openBtn.innerHTML = '<svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6"/></svg>';
+      openBtn.onclick = () => logs.downloads.openPath(d.path);
+      const showBtn = document.createElement('button');
+      showBtn.className = 'icon-btn small';
+      showBtn.title = 'Mở thư mục chứa';
+      showBtn.innerHTML = '<svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 012-2h4l2 3h8a2 2 0 012 2v7a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>';
+      showBtn.onclick = () => logs.downloads.showPath(d.path);
+      actions.append(openBtn, showBtn);
+      item.append(ic, main, actions);
+      el.downloadsHistory.appendChild(item);
+    }
+  }
+  el.downloadsModal.hidden = false;
+}
+el.downloadsBtn.onclick = openDownloadsModal;
+el.downloadsClearBtn.onclick = async () => { await logs.downloads.clear(); openDownloadsModal(); };
+
+// ---------- Bookmarks manager ----------
+function openBookmarksModal() {
+  const list = settings.bookmarks || [];
+  el.bookmarksList.innerHTML = '';
+  if (!list.length) {
+    el.bookmarksList.innerHTML = '<div class="list-empty">Chưa có bookmark nào. Bấm ⭐ để lưu trang.</div>';
+  } else {
+    for (const bm of list) {
+      const item = document.createElement('div');
+      item.className = 'list-item';
+      if (bm.favicon) {
+        const img = document.createElement('img');
+        img.src = bm.favicon;
+        img.onerror = () => { img.replaceWith(Object.assign(document.createElement('div'), { className: 'li-ic' })); };
+        item.appendChild(img);
+      } else {
+        const ic = document.createElement('div');
+        ic.className = 'li-ic';
+        item.appendChild(ic);
+      }
+      const main = document.createElement('div');
+      main.className = 'li-main';
+      main.style.cursor = 'pointer';
+      main.innerHTML = `<div class="li-title"></div><div class="li-sub"></div>`;
+      main.querySelector('.li-title').textContent = bm.title || bm.url;
+      main.querySelector('.li-sub').textContent = bm.url;
+      main.onclick = () => { activeTab()?.webview.loadURL(bm.url); el.bookmarksModal.hidden = true; };
+      const del = document.createElement('button');
+      del.className = 'icon-btn small';
+      del.title = 'Xóa';
+      del.innerHTML = '<svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>';
+      del.onclick = async () => {
+        settings = await logs.settings.update({ bookmarks: (settings.bookmarks || []).filter((b) => b.url !== bm.url) });
+        renderBookmarks();
+        updateStar();
+        openBookmarksModal();
+      };
+      item.append(main, del);
+      el.bookmarksList.appendChild(item);
+    }
+  }
+  el.bookmarksModal.hidden = false;
+}
+el.bookmarksBtn.onclick = openBookmarksModal;
+
+// ---------- Logs Store (curated web apps) ----------
+const STORE_APPS = [
+  { name: 'YouTube', url: 'https://www.youtube.com', letter: '▶', color: '#ff0000' },
+  { name: 'Gmail', url: 'https://mail.google.com', letter: 'M', color: '#ea4335' },
+  { name: 'Maps', url: 'https://maps.google.com', letter: '◎', color: '#34a853' },
+  { name: 'GitHub', url: 'https://github.com', letter: 'GH', color: '#24292e' },
+  { name: 'X', url: 'https://x.com', letter: 'X', color: '#000000' },
+  { name: 'Notion', url: 'https://www.notion.so', letter: 'N', color: '#111111' },
+  { name: 'Figma', url: 'https://www.figma.com', letter: 'F', color: '#a259ff' },
+  { name: 'Spotify', url: 'https://open.spotify.com', letter: '♫', color: '#1db954' },
+  { name: 'WhatsApp', url: 'https://web.whatsapp.com', letter: 'W', color: '#25d366' },
+  { name: 'ChatGPT', url: 'https://chat.openai.com', letter: 'AI', color: '#10a37f' },
+  { name: 'Messenger', url: 'https://www.messenger.com', letter: '💬', color: '#0084ff' },
+  { name: 'Drive', url: 'https://drive.google.com', letter: '△', color: '#1fa463' }
+];
+
+function renderInstalledApps() {
+  const apps = settings.installedApps || [];
+  el.installedApps.innerHTML = '';
+  if (!apps.length) return;
+  const h = document.createElement('h3');
+  h.textContent = 'Đã cài';
+  el.installedApps.appendChild(h);
+  const wrap = document.createElement('div');
+  wrap.className = 'list';
+  for (const a of apps) {
+    const item = document.createElement('div');
+    item.className = 'list-item';
+    let icon;
+    if (a.favicon) {
+      icon = document.createElement('img');
+      icon.src = a.favicon;
+    } else {
+      icon = document.createElement('div');
+      icon.className = 'li-ic';
+    }
+    const main = document.createElement('div');
+    main.className = 'li-main';
+    main.innerHTML = `<div class="li-title"></div><div class="li-sub"></div>`;
+    main.querySelector('.li-title').textContent = a.title;
+    main.querySelector('.li-sub').textContent = a.url;
+    const openBtn = document.createElement('button');
+    openBtn.className = 'btn-ghost';
+    openBtn.textContent = 'Mở';
+    openBtn.onclick = () => logs.apps.open({ url: a.url, title: a.title });
+    const del = document.createElement('button');
+    del.className = 'icon-btn small';
+    del.title = 'Gỡ';
+    del.innerHTML = '<svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>';
+    del.onclick = async () => {
+      const updated = await logs.apps.uninstall(a.url);
+      settings = await logs.settings.update({ installedApps: updated });
+      openStore();
+    };
+    const actions = document.createElement('div');
+    actions.className = 'li-actions';
+    actions.append(openBtn, del);
+    item.append(icon, main, actions);
+    wrap.appendChild(item);
+  }
+  el.installedApps.appendChild(wrap);
+}
+
+function openStore() {
+  renderInstalledApps();
+  el.storeGrid.innerHTML = '';
+  const installed = new Set((settings.installedApps || []).map((a) => a.url));
+  for (const app of STORE_APPS) {
+    const card = document.createElement('div');
+    card.className = 'store-card';
+    const icon = document.createElement('div');
+    icon.className = 'sc-icon';
+    icon.style.background = app.color;
+    icon.textContent = app.letter;
+    const name = document.createElement('div');
+    name.className = 'sc-name';
+    name.textContent = app.name;
+    const btn = document.createElement('button');
+    const isIn = installed.has(app.url);
+    btn.textContent = isIn ? 'Mở' : 'Cài';
+    btn.onclick = async () => {
+      if (isIn) { logs.apps.open({ url: app.url, title: app.name }); return; }
+      const updated = await logs.apps.install({ url: app.url, title: app.name, favicon: faviconFor(app.url) });
+      settings = await logs.settings.update({ installedApps: updated });
+      openStore();
+    };
+    card.append(icon, name, btn);
+    el.storeGrid.appendChild(card);
+  }
+  el.storeModal.hidden = false;
+}
+el.storeBtn.onclick = openStore;
+
+// ---------- Install current site as an app ----------
+el.installApp.onclick = async () => {
+  const tab = activeTab();
+  if (!tab || isNewTab(tab.url)) return;
+  const updated = await logs.apps.install({
+    url: tab.url,
+    title: tabTitle(tab),
+    favicon: tab.favicon || faviconFor(tab.url)
+  });
+  settings = await logs.settings.update({ installedApps: updated });
+};
+
+// ---------- Translate whole page ----------
+el.translateBtn.onclick = () => {
+  const tab = activeTab();
+  if (!tab || isNewTab(tab.url)) return;
+  toggleAi(true);
+  sendToAi('Dịch nội dung chính của trang này sang tiếng Việt, giữ bố cục dễ đọc.', { withContext: true });
+};
+
+// ---------- Developer Tools ----------
+function toggleDevtools() {
+  const wv = activeTab()?.webview;
+  if (!wv) return;
+  if (wv.isDevToolsOpened()) wv.closeDevTools();
+  else wv.openDevTools();
+}
+el.devtoolsBtn.onclick = toggleDevtools;
+
+// ---------- Context-menu AI actions (from main) ----------
+logs.onAiLens((src) => askAboutImage(src));
+logs.onTranslateSelection((text) => {
+  toggleAi(true);
+  sendToAi(`Dịch đoạn sau sang tiếng Việt:\n\n"""${text}"""`, { withContext: false });
+});
+logs.onAskSelection((text) => {
+  toggleAi(true);
+  sendToAi(`Giải thích / trả lời về đoạn sau:\n\n"""${text}"""`, { withContext: false });
+});
 
 // ---------- Global shortcuts ----------
 function runShortcut(name) {
@@ -635,9 +907,12 @@ function runShortcut(name) {
     case 'toggle-ai': toggleAi(); break;
     case 'bookmark': toggleBookmark(); break;
     case 'find': openFind(); break;
+    case 'devtools': toggleDevtools(); break;
     case 'escape':
-      if (!el.settingsModal.hidden) closeSettings();
-      else if (findActive) closeFind();
+      for (const m of [el.settingsModal, el.downloadsModal, el.bookmarksModal, el.storeModal]) {
+        if (!m.hidden) { m.hidden = true; return; }
+      }
+      if (findActive) closeFind();
       break;
   }
 }
@@ -651,7 +926,8 @@ const SHORTCUTS = {
 window.addEventListener('keydown', (e) => {
   const ctrl = e.ctrlKey || e.metaKey;
   const key = e.key.toLowerCase();
-  if (ctrl && SHORTCUTS[key]) { e.preventDefault(); runShortcut(SHORTCUTS[key]); }
+  if (key === 'f12' || (ctrl && e.shiftKey && key === 'i')) { e.preventDefault(); runShortcut('devtools'); }
+  else if (ctrl && SHORTCUTS[key]) { e.preventDefault(); runShortcut(SHORTCUTS[key]); }
   else if (e.key === 'Escape') runShortcut('escape');
 });
 

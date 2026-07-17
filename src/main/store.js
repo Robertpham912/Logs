@@ -7,12 +7,16 @@ const DEFAULTS = {
   searchEngine: 'https://www.google.com/search?q=',
   theme: 'light',
   bookmarks: [],
+  downloadHistory: [],
+  installedApps: [],
   ai: {
     baseUrl: 'https://api.openai.com/v1',
     apiKey: '',
     model: 'gpt-4o-mini'
   }
 };
+
+const MAX_DOWNLOAD_HISTORY = 200;
 
 class Store {
   constructor() {
@@ -47,12 +51,29 @@ class Store {
 
   update(patch) {
     this.data = this._merge(this.data, patch || {});
+    this._save();
+    return this.get();
+  }
+
+  _save() {
     try {
       fs.writeFileSync(this.file, JSON.stringify(this.data, null, 2), 'utf-8');
     } catch (err) {
       console.error('Failed to persist settings:', err);
     }
-    return this.get();
+  }
+
+  addDownload(entry) {
+    const list = [entry, ...(this.data.downloadHistory || [])].slice(0, MAX_DOWNLOAD_HISTORY);
+    this.data.downloadHistory = list;
+    this._save();
+    return list;
+  }
+
+  clearDownloads() {
+    this.data.downloadHistory = [];
+    this._save();
+    return [];
   }
 }
 

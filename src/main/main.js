@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, shell, session } = require('electron');
+const { app, BrowserWindow, Menu, clipboard, ipcMain, shell, session } = require('electron');
 const path = require('path');
 const { Store } = require('./store');
 const { streamChat } = require('./ai');
@@ -40,6 +40,36 @@ function createWindow() {
   });
 }
 
+// Open a site as a standalone "installed" app window (no browser chrome).
+const appWindows = new Set();
+function openAppWindow(url, title) {
+  if (!/^https?:\/\//i.test(url)) return;
+  const win = new BrowserWindow({
+    width: 1100,
+    height: 760,
+    minWidth: 480,
+    minHeight: 380,
+    backgroundColor: '#ffffff',
+    icon: path.join(__dirname, '..', '..', 'assets', 'icon.png'),
+    title: title || 'Logs App',
+    autoHideMenuBar: true,
+    webPreferences: {
+      contextIsolation: true,
+      nodeIntegration: false,
+      partition: 'persist:logs'
+    }
+  });
+  win.setMenuBarVisibility(false);
+  win.loadURL(url);
+  win.webContents.setWindowOpenHandler(({ url: target }) => {
+    if (/^https?:\/\//i.test(target)) shell.openExternal(target);
+    return { action: 'deny' };
+  });
+  appWindows.add(win);
+  win.on('closed', () => appWindows.delete(win));
+  return win;
+}
+
 // Route <webview> popup requests back to the renderer so it can open a new tab.
 app.on('web-contents-created', (_event, contents) => {
   if (contents.getType() === 'webview') {
@@ -63,12 +93,53 @@ app.on('web-contents-created', (_event, contents) => {
       else if (ctrl && key === 'j') name = 'toggle-ai';
       else if (ctrl && key === 'd') name = 'bookmark';
       else if (ctrl && key === 'f') name = 'find';
+      else if (key === 'f12' || (ctrl && input.shift && key === 'i')) name = 'devtools';
       else if (key === 'escape') name = 'escape';
       if (!name) return;
       if (name !== 'escape') event.preventDefault();
+      if (name === 'devtools') {
+        if (contents.isDevToolsOpened()) contents.closeDevTools();
+        else contents.openDevTools({ mode: 'detach' });
+        return;
+      }
       if (mainWindow && !mainWindow.isDestroyed()) {
         mainWindow.webContents.send('app:shortcut', name);
       }
+    });
+
+    // Rich right-click menu, incl. "ask AI about this image" and translate.
+    contents.on('context-menu', (_e, params) => {
+      const send = (channel, payload) => {
+        if (mainWindow && !mainWindow.isDestroyed()) {
+          mainWindow.webContents.send(channel, payload);
+        }
+      };
+      const items = [];
+      if (params.linkURL) {
+        items.push({ label: 'Mở liên kết trong tab mới', click: () => send('webview:open-tab', params.linkURL) });
+        items.push({ label: 'Sao chép địa chỉ liên kết', click: () => clipboard.writeText(params.linkURL) });
+        items.push({ type: 'separator' });
+      }
+      if (params.mediaType === 'image' && params.srcURL) {
+        items.push({ label: '✦ Hỏi AI về ảnh này', click: () => send('ai:lens', params.srcURL) });
+        items.push({ label: 'Mở ảnh trong tab mới', click: () => send('webview:open-tab', params.srcURL) });
+        items.push({ type: 'separator' });
+      }
+      if (params.selectionText && params.selectionText.trim()) {
+        items.push({ label: '✦ Dịch đoạn đã chọn', click: () => send('ai:translate-selection', params.selectionText) });
+        items.push({ label: '✦ Hỏi AI về đoạn đã chọn', click: () => send('ai:ask-selection', params.selectionText) });
+        items.push({ role: 'copy' });
+        items.push({ type: 'separator' });
+      }
+      if (params.isEditable) {
+        items.push({ role: 'cut' }, { role: 'copy' }, { role: 'paste' }, { type: 'separator' });
+      }
+      items.push({ label: 'Quay lại', enabled: contents.canGoBack(), click: () => contents.goBack() });
+      items.push({ label: 'Tiến tới', enabled: contents.canGoForward(), click: () => contents.goForward() });
+      items.push({ label: 'Tải lại', click: () => contents.reload() });
+      items.push({ type: 'separator' });
+      items.push({ label: 'Kiểm tra phần tử (Inspect)', click: () => contents.inspectElement(params.x, params.y) });
+      Menu.buildFromTemplate(items).popup();
     });
   }
 });
@@ -141,6 +212,27 @@ function registerIpc() {
     const p = downloadItems.get(id);
     if (p) shell.showItemInFolder(p);
   });
+
+  ipcMain.handle('downloads:history', () => store.get().downloadHistory || []);
+  ipcMain.handle('downloads:clear', () => store.clearDownloads());
+  ipcMain.handle('path:open', (_e, p) => { if (p) shell.openPath(p); });
+  ipcMain.handle('path:show', (_e, p) => { if (p) shell.showItemInFolder(p); });
+
+  ipcMain.handle('app:install', (_e, { url, title, favicon }) => {
+    const apps = [...(store.get().installedApps || [])];
+    if (!apps.some((a) => a.url === url)) {
+      apps.push({ url, title: title || url, favicon: favicon || '', added: Date.now() });
+      store.update({ installedApps: apps });
+    }
+    openAppWindow(url, title);
+    return store.get().installedApps;
+  });
+  ipcMain.handle('app:open', (_e, { url, title }) => { openAppWindow(url, title); });
+  ipcMain.handle('app:uninstall', (_e, url) => {
+    const apps = (store.get().installedApps || []).filter((a) => a.url !== url);
+    store.update({ installedApps: apps });
+    return apps;
+  });
 }
 
 function registerDownloads() {
@@ -168,10 +260,18 @@ function registerDownloads() {
     });
 
     item.once('done', (_e, state) => {
+      const savePath = item.getSavePath();
       if (state === 'completed') {
-        downloadItems.set(id, item.getSavePath());
+        downloadItems.set(id, savePath);
+        store.addDownload({
+          filename: item.getFilename(),
+          path: savePath,
+          url: item.getURL(),
+          size: item.getTotalBytes(),
+          time: Date.now()
+        });
       }
-      send('download:done', { id, state, path: item.getSavePath() });
+      send('download:done', { id, state, path: savePath });
     });
   });
 }
