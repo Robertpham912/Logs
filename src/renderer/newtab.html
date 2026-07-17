@@ -5,135 +5,165 @@
   <title>Tab mới</title>
   <style>
     :root {
-      --accent: #1a73e8;
-      --accent-2: #7b5cff;
+      --accent: #6d5efc;
+      --accent-2: #c04be6;
+      --bg: #f5f3fd;
+      --card: #ffffff;
+      --card-border: rgba(28, 27, 46, 0.08);
+      --text: #1c1b2e;
+      --text-dim: #54536b;
+      --text-faint: #8b8aa3;
+      --shadow: 0 20px 55px rgba(80, 55, 160, 0.16);
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body { height: 100%; }
     body {
       font-family: "Inter", "Segoe UI", Roboto, system-ui, sans-serif;
-      background:
-        radial-gradient(1200px 600px at 50% -10%, #eaf0ff 0%, #ffffff 55%);
-      color: #202124;
+      background: var(--bg);
+      color: var(--text);
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 34px;
+      gap: 38px;
       padding: 40px;
+      position: relative;
+      overflow: hidden;
     }
+    /* soft floating gradient orbs */
+    .orb {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(70px);
+      opacity: 0.5;
+      z-index: 0;
+      pointer-events: none;
+      animation: float 16s ease-in-out infinite;
+    }
+    .orb.a { width: 420px; height: 420px; background: #8b7bff; top: -120px; left: -80px; }
+    .orb.b { width: 380px; height: 380px; background: #e07bd8; bottom: -140px; right: -60px; animation-delay: -5s; }
+    .orb.c { width: 300px; height: 300px; background: #6ad7ff; bottom: 40px; left: 8%; animation-delay: -9s; opacity: 0.35; }
+    @keyframes float {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      50% { transform: translate(30px, -24px) scale(1.08); }
+    }
+    .brand, form.search, .shortcuts, .tip { position: relative; z-index: 1; }
+
     .brand {
       display: flex;
+      flex-direction: column;
       align-items: center;
-      gap: 14px;
+      gap: 16px;
       user-select: none;
     }
-    .brand .logo {
-      width: 56px; height: 56px;
-      border-radius: 16px;
-      background: linear-gradient(135deg, var(--accent), var(--accent-2));
-      display: grid; place-items: center;
-      color: #fff;
-      box-shadow: 0 10px 30px rgba(26, 115, 232, 0.35);
+    .brand img.logo {
+      width: 84px; height: 84px;
+      border-radius: 24px;
+      box-shadow: 0 16px 40px rgba(109, 94, 252, 0.4);
     }
-    .brand .logo svg { width: 30px; height: 30px; fill: none; stroke: #fff; stroke-width: 2.2; }
     .brand h1 {
-      font-size: 38px;
+      font-size: 40px;
       font-weight: 800;
-      letter-spacing: -1px;
+      letter-spacing: -1.5px;
       background: linear-gradient(120deg, var(--accent), var(--accent-2));
       -webkit-background-clip: text; background-clip: text;
       -webkit-text-fill-color: transparent;
     }
     form.search {
-      width: min(620px, 92vw);
+      width: min(640px, 92vw);
       display: flex;
       align-items: center;
       gap: 10px;
-      background: #fff;
-      border: 1px solid #e5e7eb;
+      background: var(--card);
+      border: 1px solid var(--card-border);
       border-radius: 999px;
-      padding: 6px 8px 6px 20px;
-      box-shadow: 0 6px 24px rgba(32, 33, 36, 0.10);
-      transition: box-shadow 0.2s, border-color 0.2s;
+      padding: 7px 8px 7px 22px;
+      box-shadow: var(--shadow);
+      transition: box-shadow 0.2s, border-color 0.2s, transform 0.2s;
     }
     form.search:focus-within {
-      box-shadow: 0 8px 30px rgba(26, 115, 232, 0.20);
-      border-color: #c9d6ff;
+      box-shadow: 0 20px 55px rgba(109, 94, 252, 0.28);
+      border-color: rgba(109, 94, 252, 0.5);
+      transform: translateY(-2px);
     }
-    form.search svg.glass { width: 20px; height: 20px; fill: none; stroke: #80868b; stroke-width: 2; }
+    form.search svg.glass { width: 20px; height: 20px; fill: none; stroke: var(--text-faint); stroke-width: 2; }
     form.search input {
       flex: 1;
       border: none;
       outline: none;
       font-size: 16px;
       background: none;
-      color: #202124;
-      padding: 12px 0;
+      color: var(--text);
+      padding: 13px 0;
     }
+    form.search input::placeholder { color: var(--text-faint); }
     form.search button {
       border: none;
       background: linear-gradient(120deg, var(--accent), var(--accent-2));
       color: #fff;
       font-weight: 600;
       font-size: 14px;
-      padding: 11px 22px;
+      padding: 12px 26px;
       border-radius: 999px;
       cursor: pointer;
+      box-shadow: 0 8px 22px rgba(109, 94, 252, 0.38);
       transition: filter 0.15s, transform 0.1s;
     }
-    form.search button:hover { filter: brightness(1.06); }
+    form.search button:hover { filter: brightness(1.08); }
     form.search button:active { transform: scale(0.97); }
     .shortcuts {
       display: flex;
       flex-wrap: wrap;
-      gap: 18px;
+      gap: 20px;
       justify-content: center;
-      max-width: 640px;
+      max-width: 660px;
     }
     .shortcut {
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 8px;
-      width: 84px;
+      gap: 9px;
+      width: 88px;
       text-decoration: none;
-      color: #5f6368;
+      color: var(--text-dim);
       font-size: 12.5px;
+      font-weight: 500;
     }
     .shortcut .tile {
-      width: 56px; height: 56px;
-      border-radius: 18px;
-      background: #fff;
-      border: 1px solid #eceef1;
+      width: 60px; height: 60px;
+      border-radius: 20px;
+      background: var(--card);
+      border: 1px solid var(--card-border);
       display: grid; place-items: center;
-      font-size: 22px;
+      font-size: 24px;
       font-weight: 700;
-      color: var(--accent);
-      transition: transform 0.15s, box-shadow 0.15s;
+      box-shadow: 0 6px 18px rgba(80, 55, 160, 0.08);
+      transition: transform 0.18s, box-shadow 0.18s;
     }
-    .shortcut:hover .tile { transform: translateY(-3px); box-shadow: 0 8px 20px rgba(32,33,36,0.12); }
-    .tip { color: #9aa0a6; font-size: 13px; }
+    .shortcut:hover .tile { transform: translateY(-4px); box-shadow: 0 14px 30px rgba(80, 55, 160, 0.2); }
+    .tip { color: var(--text-faint); font-size: 13px; }
     .tip b { color: var(--accent); }
 
     body.dark {
-      background:
-        radial-gradient(1200px 600px at 50% -10%, #2a2d3a 0%, #202124 55%);
-      color: #e8eaed;
+      --bg: #0d0e1a;
+      --card: rgba(255, 255, 255, 0.05);
+      --card-border: rgba(255, 255, 255, 0.1);
+      --text: #eceaf6;
+      --text-dim: #b7b5cc;
+      --text-faint: #86849e;
+      --shadow: 0 20px 55px rgba(0, 0, 0, 0.5);
     }
-    body.dark form.search { background: #292a2d; border-color: #3c4043; box-shadow: 0 6px 24px rgba(0,0,0,0.4); }
-    body.dark form.search input { color: #e8eaed; }
-    body.dark form.search svg.glass { stroke: #9aa0a6; }
-    body.dark .shortcut { color: #bdc1c6; }
-    body.dark .shortcut .tile { background: #292a2d; border-color: #3c4043; }
-    body.dark .tip { color: #80868b; }
+    body.dark .orb { opacity: 0.4; }
+    body.dark .orb.c { opacity: 0.25; }
   </style>
 </head>
 <body>
+  <div class="orb a"></div>
+  <div class="orb b"></div>
+  <div class="orb c"></div>
+
   <div class="brand">
-    <div class="logo">
-      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3l1.6 3.8L17 8l-3.4 1.2L12 13l-1.6-3.8L7 8l3.4-1.2z"/></svg>
-    </div>
+    <img class="logo" src="../../assets/icon.png" alt="Logs" />
     <h1>Logs</h1>
   </div>
 
@@ -147,7 +177,7 @@
     <a class="shortcut" href="https://www.youtube.com"><div class="tile" style="color:#ff0000">▶</div><span>YouTube</span></a>
     <a class="shortcut" href="https://github.com"><div class="tile" style="color:#111">GH</div><span>GitHub</span></a>
     <a class="shortcut" href="https://mail.google.com"><div class="tile" style="color:#ea4335">✉</div><span>Gmail</span></a>
-    <a class="shortcut" href="https://www.wikipedia.org"><div class="tile" style="color:#000">W</div><span>Wikipedia</span></a>
+    <a class="shortcut" href="https://www.wikipedia.org"><div class="tile" style="color:#3366cc">W</div><span>Wikipedia</span></a>
     <a class="shortcut" href="https://maps.google.com"><div class="tile" style="color:#34a853">◎</div><span>Maps</span></a>
   </div>
 
