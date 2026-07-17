@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https: http:; connect-src 'self';" />
+  <title>Logs</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- Tab strip -->
+    <div class="tabstrip" id="tabstrip">
+      <div class="tabs" id="tabs"></div>
+      <button class="tab-new" id="newTab" title="Tab mới (Ctrl+T)">
+        <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+      </button>
+      <div class="drag-space"></div>
+    </div>
+
+    <!-- Toolbar -->
+    <div class="toolbar">
+      <div class="nav-buttons">
+        <button id="back" class="icon-btn" title="Quay lại">
+          <svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
+        </button>
+        <button id="forward" class="icon-btn" title="Tiến tới">
+          <svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg>
+        </button>
+        <button id="reload" class="icon-btn" title="Tải lại">
+          <svg viewBox="0 0 24 24"><path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/></svg>
+        </button>
+      </div>
+
+      <div class="addressbar" id="addressbarWrap">
+        <span class="addr-lock" id="addrLock">
+          <svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+        </span>
+        <input id="address" type="text" spellcheck="false"
+               placeholder="Tìm kiếm hoặc nhập địa chỉ" autocomplete="off" />
+        <span class="addr-hint" id="addrHint"></span>
+      </div>
+
+      <div class="tool-actions">
+        <button id="aiToggle" class="icon-btn accent" title="Trợ lý AI (Ctrl+J)">
+          <svg viewBox="0 0 24 24"><path d="M12 2l2.4 5.6L20 10l-5.6 2.4L12 18l-2.4-5.6L4 10l5.6-2.4z"/></svg>
+        </button>
+        <button id="settingsBtn" class="icon-btn" title="Cài đặt">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 11-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 112.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Content -->
+    <div class="content">
+      <div class="views" id="views"></div>
+
+      <!-- AI panel -->
+      <aside class="ai-panel" id="aiPanel">
+        <div class="ai-header">
+          <div class="ai-title">
+            <svg viewBox="0 0 24 24" class="spark"><path d="M12 2l2.4 5.6L20 10l-5.6 2.4L12 18l-2.4-5.6L4 10l5.6-2.4z"/></svg>
+            <span>Trợ lý AI</span>
+          </div>
+          <button id="aiClose" class="icon-btn small" title="Đóng">
+            <svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+
+        <div class="ai-quick">
+          <button class="chip" data-quick="summary">Tóm tắt trang</button>
+          <button class="chip" data-quick="keypoints">Ý chính</button>
+          <button class="chip" data-quick="translate">Dịch sang tiếng Việt</button>
+        </div>
+
+        <div class="ai-messages" id="aiMessages">
+          <div class="ai-empty">
+            <div class="ai-empty-icon">✦</div>
+            <p>Hỏi AI bất cứ điều gì về trang bạn đang xem, hoặc trò chuyện tự do.</p>
+          </div>
+        </div>
+
+        <div class="ai-input">
+          <textarea id="aiInput" rows="1" placeholder="Hỏi AI…"></textarea>
+          <button id="aiSend" class="ai-send" title="Gửi">
+            <svg viewBox="0 0 24 24"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+          </button>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- Settings modal -->
+  <div class="modal-backdrop" id="settingsModal" hidden>
+    <div class="modal">
+      <div class="modal-head">
+        <h2>Cài đặt</h2>
+        <button id="settingsClose" class="icon-btn small">
+          <svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <section>
+          <h3>Trợ lý AI</h3>
+          <label>Nhà cung cấp (Base URL)
+            <input id="setBaseUrl" type="text" placeholder="https://api.openai.com/v1" />
+          </label>
+          <label>API Key
+            <input id="setApiKey" type="password" placeholder="sk-..." />
+          </label>
+          <label>Model
+            <input id="setModel" type="text" placeholder="gpt-4o-mini" />
+          </label>
+          <p class="hint">Tương thích mọi API chuẩn OpenAI: OpenAI, OpenRouter, Groq, Ollama… Khóa được lưu cục bộ trên máy bạn.</p>
+        </section>
+        <section>
+          <h3>Trình duyệt</h3>
+          <label>Trang chủ
+            <input id="setHomepage" type="text" placeholder="https://www.google.com" />
+          </label>
+        </section>
+      </div>
+      <div class="modal-foot">
+        <button id="settingsSave" class="btn-primary">Lưu</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="renderer.js"></script>
+</body>
+</html>
