@@ -33,7 +33,8 @@ async function streamChat(cfg, messages, onDelta, signal) {
       model: cfg.model || 'gpt-4o-mini',
       messages,
       stream: true,
-      temperature: 0.4
+      temperature: 0.4,
+      max_tokens: 4096
     }),
     signal
   });
@@ -98,7 +99,8 @@ async function chatOnce(cfg, messages, signal) {
     body: JSON.stringify({
       model: cfg.model || 'gpt-4o-mini',
       messages,
-      temperature: 0.2
+      temperature: 0.2,
+      max_tokens: 2048
     }),
     signal
   });
