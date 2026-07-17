@@ -471,10 +471,19 @@ async function askAboutImage(src) {
 }
 
 // ---------- Auto summary + adaptive UI (run on page load) ----------
+function friendlyAiError(msg) {
+  const s = String(msg || '');
+  if (/429|rate limit/i.test(s)) return 'Đã đạt giới hạn tốc độ của model AI — thử lại sau vài giây.';
+  return s || 'Lỗi AI';
+}
+
 function onPageLoaded(tab) {
   if (tab.id !== activeId || isNewTab(tab.url)) return;
   if (tab._processedUrl === tab.url) return;
   tab._processedUrl = tab.url;
+  // Don't run auto features while the agent is driving — it saturates the AI
+  // rate limit and interferes with the agent's own context.
+  if (agentRunning) return;
   if (settings.adaptiveUi) applyAdaptiveUi(tab);
   if (settings.autoSummary) autoSummarize();
 }
@@ -491,11 +500,11 @@ async function autoSummarize() {
   try {
     const res = await logs.ai.complete([
       { role: 'system', content: 'Tóm tắt trang web trong 2-3 câu tiếng Việt, nêu trang nói về gì và điểm chính.' },
-      { role: 'user', content: `Tiêu đề: ${ctx.title}\nURL: ${ctx.url}\nNội dung:\n"""${ctx.text.slice(0, 6000)}"""` }
+      { role: 'user', content: `Tiêu đề: ${ctx.title}\nURL: ${ctx.url}\nNội dung:\n"""${ctx.text.slice(0, 3500)}"""` }
     ]);
-    body.textContent = res.ok ? (res.content || '(Không có tóm tắt)') : (res.error || 'Lỗi tóm tắt');
+    body.textContent = res.ok ? (res.content || '(Không có tóm tắt)') : friendlyAiError(res.error);
   } catch (err) {
-    body.textContent = String(err);
+    body.textContent = friendlyAiError(err);
   }
   el.aiMessages.scrollTop = el.aiMessages.scrollHeight;
 }
@@ -1153,7 +1162,7 @@ function waitForLoad(wv, timeout = 15000) {
 
 async function agentReadPage() {
   const ctx = await getPageContext();
-  return ctx ? `Tiêu đề: ${ctx.title} | URL: ${ctx.url} | Nội dung: ${ctx.text.slice(0, 2500)}` : '(không đọc được trang)';
+  return ctx ? `Tiêu đề: ${ctx.title} | URL: ${ctx.url} | Nội dung: ${ctx.text.slice(0, 1200)}` : '(không đọc được trang)';
 }
 
 async function agentClick(text) {
@@ -1259,7 +1268,16 @@ async function runAgent(goal) {
   for (let step = 0; step < 8 && !agentStopFlag; step++) {
     let res;
     try { res = await logs.ai.complete(messages); } catch (err) { agentLogAdd('err', String(err)); break; }
-    if (!res.ok) { agentLogAdd('err', res.error || 'Lỗi AI'); break; }
+    // Auto-retry once on rate limit (429), waiting the suggested delay.
+    if (!res.ok && /429|rate limit/i.test(res.error || '')) {
+      const m = /try again in ([\d.]+)s/i.exec(res.error || '');
+      const wait = Math.min(15, Math.ceil(m ? parseFloat(m[1]) + 1 : 8));
+      agentLogAdd('obs', `⏳ Giới hạn tốc độ, chờ ${wait}s rồi thử lại…`);
+      if (agentStopFlag) break;
+      await new Promise((r) => setTimeout(r, wait * 1000));
+      try { res = await logs.ai.complete(messages); } catch (err) { agentLogAdd('err', String(err)); break; }
+    }
+    if (!res.ok) { agentLogAdd('err', friendlyAiError(res.error)); break; }
     const plan = parseJson(res.content);
     if (!plan || !plan.action) { agentLogAdd('err', 'AI trả về không hợp lệ.'); break; }
     if (plan.thought) agentLogAdd('think', `💭 ${plan.thought}`);
@@ -1269,7 +1287,7 @@ async function runAgent(goal) {
     const obs = await agentExecute(plan.action, plan.args || {});
     agentLogAdd('obs', `↳ ${String(obs).slice(0, 400)}`);
     messages.push({ role: 'assistant', content: JSON.stringify(plan) });
-    messages.push({ role: 'user', content: `Quan sát: ${String(obs).slice(0, 2000)}` });
+    messages.push({ role: 'user', content: `Quan sát: ${String(obs).slice(0, 1000)}` });
     if (step === 7) agentLogAdd('done', '⏹ Đã đạt giới hạn 8 bước.');
   }
   if (agentStopFlag) agentLogAdd('done', '⏹ Đã dừng.');

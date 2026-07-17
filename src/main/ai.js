@@ -100,7 +100,7 @@ async function chatOnce(cfg, messages, signal) {
       model: cfg.model || 'gpt-4o-mini',
       messages,
       temperature: 0.2,
-      max_tokens: 2048
+      max_tokens: 1024
     }),
     signal
   });
