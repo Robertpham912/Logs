@@ -1,0 +1,35 @@
+{
+  "name": "logs-browser",
+  "version": "0.1.0",
+  "description": "Logs — a sleek, AI-powered web browser built with Electron",
+  "main": "src/main/main.js",
+  "author": "Robert Pham",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --dev",
+    "lint": "eslint src --ext .js",
+    "dist": "electron-builder"
+  },
+  "build": {
+    "appId": "com.robertpham.logs",
+    "productName": "Logs",
+    "files": [
+      "src/**/*",
+      "assets/**/*"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "category": "Network"
+    }
+  },
+  "devDependencies": {
+    "electron": "^31.7.7",
+    "eslint": "^8.57.1"
+  }
+}
