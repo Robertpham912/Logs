@@ -1,6 +1,6 @@
 {
   "name": "logs-browser",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Logs — a sleek, AI-powered web browser built with Electron",
   "main": "src/main/main.js",
   "author": "Robert Pham",

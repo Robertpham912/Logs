@@ -33,7 +33,8 @@ async function streamChat(cfg, messages, onDelta, signal) {
       model: cfg.model || 'gpt-4o-mini',
       messages,
       stream: true,
-      temperature: 0.4
+      temperature: 0.4,
+      max_tokens: 4096
     }),
     signal
   });
@@ -80,4 +81,36 @@ async function streamChat(cfg, messages, onDelta, signal) {
   return full;
 }
 
-module.exports = { streamChat };
+/**
+ * One-shot (non-streaming) chat completion. Returns the assembled text.
+ * Used for classification / safety checks / agent planning.
+ */
+async function chatOnce(cfg, messages, signal) {
+  const base = trimBaseUrl(cfg.baseUrl) || 'https://api.openai.com/v1';
+  if (!cfg.apiKey) {
+    throw new Error('Chưa cấu hình API key. Mở Cài đặt (⚙) để thêm khóa AI.');
+  }
+  const res = await fetch(`${base}/chat/completions`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${cfg.apiKey}`
+    },
+    body: JSON.stringify({
+      model: cfg.model || 'gpt-4o-mini',
+      messages,
+      temperature: 0.2,
+      max_tokens: 1024
+    }),
+    signal
+  });
+  if (!res.ok) {
+    let detail = '';
+    try { detail = await res.text(); } catch { /* ignore */ }
+    throw new Error(`AI API lỗi ${res.status}: ${detail.slice(0, 300)}`);
+  }
+  const json = await res.json();
+  return json.choices?.[0]?.message?.content || '';
+}
+
+module.exports = { streamChat, chatOnce };
