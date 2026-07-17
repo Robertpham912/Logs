@@ -172,6 +172,11 @@ fixed, auditable set of actions — never arbitrary code execution.
 
 ---
 
+## 🤝 Contributing
+
+Contributions are welcome and appreciated! See **[CONTRIBUTING.md](CONTRIBUTING.md)**
+for how to get started, good first issues, and the PR workflow.
+
 ## 📄 License
 
 [MIT](LICENSE) © [Robertpham912](https://github.com/Robertpham912)
