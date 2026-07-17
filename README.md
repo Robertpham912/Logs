@@ -80,6 +80,19 @@ Grab the latest `.exe` from the [**Releases**](https://github.com/Robertpham912/
 - **`Logs-<version>-x64.exe`** — NSIS installer (Start Menu + desktop shortcuts).
 - **`Logs-<version>-portable.exe`** — single portable file, run it directly.
 
+### ⚠️ "Windows protected your PC" (SmartScreen)
+
+Because the `.exe` isn't code-signed yet, Windows SmartScreen may show a blue
+warning the first time you run it. This is expected for new, unsigned apps — it's
+about reputation, not a virus. To run Logs:
+
+1. Click **More info**.
+2. Click **Run anyway**.
+
+The warning fades as more people download the release. (Want it gone immediately?
+A code-signing certificate — ideally EV — removes it; the build can sign
+automatically once a cert is configured.)
+
 ---
 
 ## 🚀 Getting started (from source)
