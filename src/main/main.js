@@ -1,7 +1,9 @@
 const { app, BrowserWindow, Menu, clipboard, ipcMain, shell, session } = require('electron');
 const path = require('path');
+const fs = require('fs');
+const crypto = require('crypto');
 const { Store } = require('./store');
-const { streamChat } = require('./ai');
+const { streamChat, chatOnce } = require('./ai');
 
 const isDev = process.argv.includes('--dev');
 let store;
@@ -204,6 +206,15 @@ function registerIpc() {
     return true;
   });
 
+  ipcMain.handle('ai:complete', async (_e, { messages }) => {
+    try {
+      const content = await chatOnce(store.get().ai, messages);
+      return { ok: true, content };
+    } catch (err) {
+      return { ok: false, error: err.message || String(err) };
+    }
+  });
+
   ipcMain.handle('download:open', (_e, id) => {
     const p = downloadItems.get(id);
     if (p) shell.openPath(p);
@@ -215,6 +226,27 @@ function registerIpc() {
 
   ipcMain.handle('downloads:history', () => store.get().downloadHistory || []);
   ipcMain.handle('downloads:clear', () => store.clearDownloads());
+  ipcMain.handle('downloads:setVerdict', (_e, { path: p, verdict, reason }) =>
+    store.setDownloadVerdict(p, verdict, reason));
+  ipcMain.handle('file:vtscan', async (_e, filePath) => {
+    const key = store.get().virusTotalKey;
+    if (!key) return { disabled: true };
+    try {
+      const buf = fs.readFileSync(filePath);
+      const hash = crypto.createHash('sha256').update(buf).digest('hex');
+      const res = await fetch(`https://www.virustotal.com/api/v3/files/${hash}`, {
+        headers: { 'x-apikey': key }
+      });
+      if (res.status === 404) return { notFound: true };
+      if (!res.ok) return { error: `VirusTotal ${res.status}` };
+      const json = await res.json();
+      const stats = json.data?.attributes?.last_analysis_stats || {};
+      return { stats };
+    } catch (err) {
+      return { error: err.message || String(err) };
+    }
+  });
+
   ipcMain.handle('path:open', (_e, p) => { if (p) shell.openPath(p); });
   ipcMain.handle('path:show', (_e, p) => { if (p) shell.showItemInFolder(p); });
 
@@ -271,7 +303,12 @@ function registerDownloads() {
           time: Date.now()
         });
       }
-      send('download:done', { id, state, path: savePath });
+      send('download:done', {
+        id, state, path: savePath,
+        filename: item.getFilename(),
+        url: item.getURL(),
+        size: item.getTotalBytes()
+      });
     });
   });
 }

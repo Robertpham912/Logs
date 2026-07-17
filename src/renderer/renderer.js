@@ -39,6 +39,10 @@ const el = {
   setApiKey: $('#setApiKey'),
   setModel: $('#setModel'),
   setHomepage: $('#setHomepage'),
+  setAutoSummary: $('#setAutoSummary'),
+  setAdaptiveUi: $('#setAdaptiveUi'),
+  setSafeScan: $('#setSafeScan'),
+  setVtKey: $('#setVtKey'),
   home: $('#home'),
   star: $('#star'),
   themeToggle: $('#themeToggle'),
@@ -68,11 +72,44 @@ const el = {
   storeModal: $('#storeModal'),
   storeModalClose: $('#storeModalClose'),
   storeGrid: $('#storeGrid'),
-  installedApps: $('#installedApps')
+  installedApps: $('#installedApps'),
+  agentBtn: $('#agentBtn'),
+  agentModal: $('#agentModal'),
+  agentModalClose: $('#agentModalClose'),
+  agentGoal: $('#agentGoal'),
+  agentRun: $('#agentRun'),
+  agentStop: $('#agentStop'),
+  agentLog: $('#agentLog')
 };
 
 function isNewTab(url) {
   return !url || url === 'about:blank' || url.startsWith(NEW_TAB_URL);
+}
+
+// Extract a JSON object from a model reply (tolerates ```json fences / prose).
+function parseJson(text) {
+  if (!text) return null;
+  const fenced = /```(?:json)?\s*([\s\S]*?)```/i.exec(text);
+  const raw = fenced ? fenced[1] : text;
+  const start = raw.indexOf('{');
+  const end = raw.lastIndexOf('}');
+  if (start === -1 || end === -1) return null;
+  try { return JSON.parse(raw.slice(start, end + 1)); } catch { return null; }
+}
+
+// Transient bottom toast.
+function toast(msg, ms = 2600) {
+  let host = document.getElementById('toastHost');
+  if (!host) {
+    host = document.createElement('div');
+    host.id = 'toastHost';
+    document.body.appendChild(host);
+  }
+  const t = document.createElement('div');
+  t.className = 'toast';
+  t.textContent = msg;
+  host.appendChild(t);
+  setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 300); }, ms);
 }
 
 function newTabUrl() {
@@ -144,6 +181,7 @@ function wireWebview(tab) {
     tab.canGoForward = wv.canGoForward();
     renderTabs();
     if (tab.id === activeId) updateToolbar();
+    onPageLoaded(tab);
   });
   wv.addEventListener('page-title-updated', (e) => {
     tab.title = e.title || tab.url;
@@ -432,6 +470,97 @@ async function askAboutImage(src) {
   setSendMode(false);
 }
 
+// ---------- Auto summary + adaptive UI (run on page load) ----------
+function onPageLoaded(tab) {
+  if (tab.id !== activeId || isNewTab(tab.url)) return;
+  if (tab._processedUrl === tab.url) return;
+  tab._processedUrl = tab.url;
+  if (settings.adaptiveUi) applyAdaptiveUi(tab);
+  if (settings.autoSummary) autoSummarize();
+}
+
+async function autoSummarize() {
+  const ctx = await getPageContext();
+  if (!ctx || !ctx.text || ctx.text.length < 200) return;
+  toggleAi(true);
+  const bubble = addMessage('assistant', '');
+  bubble.innerHTML = '<span class="auto-tag">Tóm tắt tự động</span>';
+  const body = document.createElement('div');
+  body.textContent = '…';
+  bubble.appendChild(body);
+  try {
+    const res = await logs.ai.complete([
+      { role: 'system', content: 'Tóm tắt trang web trong 2-3 câu tiếng Việt, nêu trang nói về gì và điểm chính.' },
+      { role: 'user', content: `Tiêu đề: ${ctx.title}\nURL: ${ctx.url}\nNội dung:\n"""${ctx.text.slice(0, 6000)}"""` }
+    ]);
+    body.textContent = res.ok ? (res.content || '(Không có tóm tắt)') : (res.error || 'Lỗi tóm tắt');
+  } catch (err) {
+    body.textContent = String(err);
+  }
+  el.aiMessages.scrollTop = el.aiMessages.scrollHeight;
+}
+
+const UI_PROFILES = {
+  video: { label: 'Xem video', accent: '#f43f5e', accent2: '#f59e0b' },
+  dev: { label: 'Lập trình', accent: '#10b981', accent2: '#06b6d4' },
+  shopping: { label: 'Mua sắm', accent: '#f97316', accent2: '#f59e0b' },
+  social: { label: 'Mạng xã hội', accent: '#3b82f6', accent2: '#8b5cf6' },
+  reading: { label: 'Đọc bài', accent: '#a16207', accent2: '#ca8a04' },
+  default: { label: '', accent: '', accent2: '' }
+};
+
+const HOST_CATEGORY = [
+  [/youtube|netflix|vimeo|twitch|tiktok|dailymotion/, 'video'],
+  [/github|gitlab|bitbucket|stackoverflow|npmjs|developer\.|dev\.to|mdn|readthedocs/, 'dev'],
+  [/amazon|shopee|lazada|tiki|ebay|aliexpress|sendo|etsy/, 'shopping'],
+  [/twitter|x\.com|facebook|instagram|reddit|linkedin|threads|pinterest/, 'social'],
+  [/wikipedia|medium|substack|nytimes|bbc|vnexpress|tuoitre|news|blog/, 'reading']
+];
+
+function categoryFromHost(url) {
+  let host = '';
+  try { host = new URL(url).hostname; } catch { return null; }
+  for (const [re, cat] of HOST_CATEGORY) if (re.test(host)) return cat;
+  return null;
+}
+
+let currentUiProfile = 'default';
+function setUiProfile(cat) {
+  const profile = UI_PROFILES[cat] || UI_PROFILES.default;
+  if (currentUiProfile === cat) return;
+  currentUiProfile = cat;
+  let style = document.getElementById('adaptiveVars');
+  if (!style) {
+    style = document.createElement('style');
+    style.id = 'adaptiveVars';
+    document.head.appendChild(style);
+  }
+  if (profile.accent) {
+    style.textContent =
+      `:root, body { --accent: ${profile.accent}; --accent-2: ${profile.accent2};` +
+      ` --accent-grad: linear-gradient(120deg, ${profile.accent}, ${profile.accent2}); }`;
+    toast(`Giao diện: ${profile.label}`);
+  } else {
+    style.textContent = '';
+  }
+}
+
+async function applyAdaptiveUi(tab) {
+  let cat = categoryFromHost(tab.url);
+  if (!cat && settings.ai && settings.ai.apiKey) {
+    try {
+      const ctx = await getPageContext();
+      const res = await logs.ai.complete([
+        { role: 'system', content: 'Phân loại trang web vào ĐÚNG MỘT nhóm. CHỈ trả JSON: {"category":"video|dev|shopping|social|reading|default"}.' },
+        { role: 'user', content: `URL: ${tab.url}\nTiêu đề: ${ctx?.title || ''}\nTrích: ${(ctx?.text || '').slice(0, 800)}` }
+      ]);
+      const parsed = res.ok ? parseJson(res.content) : null;
+      if (parsed && UI_PROFILES[parsed.category]) cat = parsed.category;
+    } catch { /* ignore */ }
+  }
+  setUiProfile(cat || 'default');
+}
+
 function autoGrow() {
   el.aiInput.style.height = 'auto';
   el.aiInput.style.height = Math.min(el.aiInput.scrollHeight, 140) + 'px';
@@ -470,6 +599,10 @@ function openSettings() {
   el.setApiKey.value = settings.ai.apiKey || '';
   el.setModel.value = settings.ai.model || '';
   el.setHomepage.value = settings.homepage || '';
+  el.setAutoSummary.checked = !!settings.autoSummary;
+  el.setAdaptiveUi.checked = !!settings.adaptiveUi;
+  el.setSafeScan.checked = settings.safeScan !== false;
+  el.setVtKey.value = settings.virusTotalKey || '';
   el.settingsModal.hidden = false;
 }
 function closeSettings() { el.settingsModal.hidden = true; }
@@ -482,12 +615,17 @@ el.settingsModal.addEventListener('click', (e) => {
 el.settingsSave.onclick = async () => {
   settings = await logs.settings.update({
     homepage: el.setHomepage.value.trim() || settings.homepage,
+    autoSummary: el.setAutoSummary.checked,
+    adaptiveUi: el.setAdaptiveUi.checked,
+    safeScan: el.setSafeScan.checked,
+    virusTotalKey: el.setVtKey.value.trim(),
     ai: {
       baseUrl: el.setBaseUrl.value.trim(),
       apiKey: el.setApiKey.value.trim(),
       model: el.setModel.value.trim() || 'gpt-4o-mini'
     }
   });
+  if (!settings.adaptiveUi) setUiProfile('default');
   closeSettings();
 };
 
@@ -647,7 +785,8 @@ logs.downloads.onProgress(({ id, received, total }) => {
     `${humanSize(received)}${total ? ' / ' + humanSize(total) : ''}`;
 });
 
-logs.downloads.onDone(({ id, state }) => {
+logs.downloads.onDone((info) => {
+  const { id, state } = info;
   const node = downloads.get(id);
   if (!node) return;
   if (state === 'completed') {
@@ -656,11 +795,95 @@ logs.downloads.onDone(({ id, state }) => {
     const name = node.querySelector('.dl-name');
     name.classList.add('done');
     name.onclick = () => logs.downloads.open(id);
+    if (settings.safeScan) scanDownload(info, node);
   } else {
     node.classList.add('failed');
     node.querySelector('.dl-meta').textContent = 'Thất bại';
   }
 });
+
+// ---------- AI download safety scan ----------
+const RISKY_EXT = new Set([
+  'exe', 'scr', 'bat', 'cmd', 'com', 'msi', 'msix', 'pif', 'vbs', 'vbe',
+  'js', 'jse', 'wsf', 'wsh', 'ps1', 'jar', 'apk', 'dll', 'reg', 'hta'
+]);
+const ARCHIVE_EXT = new Set(['zip', 'rar', '7z', 'gz', 'tar', 'iso', 'img']);
+
+function extOf(name) {
+  const m = /\.([a-z0-9]+)$/i.exec(name || '');
+  return m ? m[1].toLowerCase() : '';
+}
+
+function localRisk(filename, url) {
+  const ext = extOf(filename);
+  const httpUrl = /^https:/i.test(url || '');
+  if (RISKY_EXT.has(ext)) {
+    return { verdict: 'danger', reason: `File thực thi .${ext} — chỉ mở nếu cậu hoàn toàn tin nguồn.` };
+  }
+  if (ARCHIVE_EXT.has(ext)) {
+    return { verdict: 'warn', reason: `File nén .${ext} — quét lại sau khi giải nén.` };
+  }
+  if (!httpUrl && url) {
+    return { verdict: 'warn', reason: 'Tải qua kết nối không phải HTTPS.' };
+  }
+  return { verdict: 'safe', reason: `Định dạng .${ext || '?'} thường an toàn.` };
+}
+
+function verdictBadge(verdict) {
+  const map = {
+    safe: ['safe', '✓ An toàn'],
+    warn: ['warn', '⚠ Cảnh báo'],
+    danger: ['danger', '⛔ Nguy hiểm'],
+    scanning: ['scanning', '⟳ Đang quét…']
+  };
+  const [cls, label] = map[verdict] || map.warn;
+  const b = document.createElement('span');
+  b.className = `dl-verdict ${cls}`;
+  b.textContent = label;
+  return b;
+}
+
+function setNodeVerdict(node, verdict, reason) {
+  if (!node) return;
+  const old = node.querySelector('.dl-verdict');
+  if (old) old.remove();
+  const badge = verdictBadge(verdict);
+  if (reason) badge.title = reason;
+  node.appendChild(badge);
+}
+
+async function scanDownload(info, node) {
+  const { filename, url, path, size } = info;
+  setNodeVerdict(node, 'scanning');
+  let result = localRisk(filename, url);
+
+  // Refine with AI if a key is configured.
+  try {
+    const res = await logs.ai.complete([
+      { role: 'system', content: 'Bạn là công cụ đánh giá an toàn file tải về. CHỈ trả về JSON: {"verdict":"safe|warn|danger","reason":"lý do ngắn bằng tiếng Việt"}. Dựa trên tên file, đuôi, nguồn tải, kích thước để ước lượng rủi ro mã độc/lừa đảo.' },
+      { role: 'user', content: `Tên file: ${filename}\nNguồn: ${url}\nKích thước: ${size} bytes\nĐánh giá local sơ bộ: ${result.verdict} (${result.reason})` }
+    ]);
+    if (res.ok && res.content) {
+      const parsed = parseJson(res.content);
+      if (parsed && ['safe', 'warn', 'danger'].includes(parsed.verdict)) {
+        result = { verdict: parsed.verdict, reason: parsed.reason || result.reason };
+      }
+    }
+  } catch { /* keep local verdict */ }
+
+  // Optional VirusTotal lookup (only if a VT key is set).
+  try {
+    const vt = await logs.downloads.vtScan(path);
+    if (vt && vt.stats) {
+      const mal = (vt.stats.malicious || 0) + (vt.stats.suspicious || 0);
+      if (mal > 0) result = { verdict: 'danger', reason: `VirusTotal: ${mal} máy quét báo độc hại.` };
+      else result = { verdict: 'safe', reason: 'VirusTotal: không máy quét nào báo độc hại.' };
+    }
+  } catch { /* VT optional */ }
+
+  setNodeVerdict(node, result.verdict, result.reason);
+  logs.downloads.setVerdict({ path, verdict: result.verdict, reason: result.reason });
+}
 
 el.downloadsClose.onclick = () => { el.downloadsBar.hidden = true; };
 
@@ -697,6 +920,11 @@ async function openDownloadsModal() {
       main.innerHTML = `<div class="li-title"></div><div class="li-sub"></div>`;
       main.querySelector('.li-title').textContent = d.filename;
       main.querySelector('.li-sub').textContent = `${humanSize(d.size)} · ${timeAgo(d.time)}`;
+      if (d.verdict) {
+        const badge = verdictBadge(d.verdict);
+        if (d.verdictReason) badge.title = d.verdictReason;
+        main.querySelector('.li-sub').after(badge);
+      }
       const actions = document.createElement('div');
       actions.className = 'li-actions';
       const openBtn = document.createElement('button');
@@ -897,6 +1125,166 @@ logs.onAskSelection((text) => {
   sendToAi(`Giải thích / trả lời về đoạn sau:\n\n"""${text}"""`, { withContext: false });
 });
 
+// ---------- AI Agent engine (AI tự thao tác) ----------
+let agentRunning = false;
+let agentStopFlag = false;
+
+function agentLogAdd(kind, text) {
+  const row = document.createElement('div');
+  row.className = `agent-row ${kind}`;
+  row.textContent = text;
+  el.agentLog.appendChild(row);
+  el.agentLog.scrollTop = el.agentLog.scrollHeight;
+}
+
+function waitForLoad(wv, timeout = 15000) {
+  return new Promise((resolve) => {
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      wv.removeEventListener('did-stop-loading', finish);
+      resolve();
+    };
+    wv.addEventListener('did-stop-loading', finish);
+    setTimeout(finish, timeout);
+  });
+}
+
+async function agentReadPage() {
+  const ctx = await getPageContext();
+  return ctx ? `Tiêu đề: ${ctx.title} | URL: ${ctx.url} | Nội dung: ${ctx.text.slice(0, 2500)}` : '(không đọc được trang)';
+}
+
+async function agentClick(text) {
+  const wv = activeTab()?.webview;
+  if (!wv) return 'no-webview';
+  const script = `(() => {
+    const t = ${JSON.stringify(String(text).toLowerCase())};
+    const els = [...document.querySelectorAll('a,button,[role="button"],input[type=submit],input[type=button]')];
+    const hit = els.find((e) => ((e.innerText || e.value || '').trim().toLowerCase().includes(t)) && e.offsetParent !== null);
+    if (hit) { hit.click(); return 'đã bấm: ' + (hit.innerText || hit.value || '').trim().slice(0, 60); }
+    return 'không tìm thấy phần tử phù hợp';
+  })()`;
+  try {
+    const r = await wv.executeJavaScript(script, true);
+    await waitForLoad(wv, 8000);
+    return r;
+  } catch { return 'lỗi khi bấm'; }
+}
+
+async function agentType(text, selector) {
+  const wv = activeTab()?.webview;
+  if (!wv) return 'no-webview';
+  const script = `(() => {
+    const sel = ${JSON.stringify(selector || '')};
+    let input = sel ? document.querySelector(sel) : null;
+    if (!input && document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName)) input = document.activeElement;
+    if (!input) input = [...document.querySelectorAll('input[type=text],input[type=search],input:not([type]),textarea')].find((e) => e.offsetParent !== null);
+    if (!input) return 'không thấy ô nhập';
+    input.focus();
+    input.value = ${JSON.stringify(String(text))};
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    if (input.form) { try { input.form.requestSubmit ? input.form.requestSubmit() : input.form.submit(); } catch (e) { /* ignore */ } }
+    return 'đã nhập và gửi';
+  })()`;
+  try {
+    const r = await wv.executeJavaScript(script, true);
+    await waitForLoad(wv, 8000);
+    return r;
+  } catch { return 'lỗi khi nhập'; }
+}
+
+async function agentScroll(dir) {
+  const wv = activeTab()?.webview;
+  if (!wv) return 'no-webview';
+  const map = {
+    down: 'window.scrollBy(0, window.innerHeight*0.9)',
+    up: 'window.scrollBy(0, -window.innerHeight*0.9)',
+    top: 'window.scrollTo(0, 0)',
+    bottom: 'window.scrollTo(0, document.body.scrollHeight)'
+  };
+  try { await wv.executeJavaScript(map[dir] || map.down, true); return 'đã cuộn ' + dir; } catch { return 'lỗi cuộn'; }
+}
+
+async function agentExecute(action, args) {
+  const wv = activeTab()?.webview;
+  switch (action) {
+    case 'navigate': {
+      const url = normalizeInput(args.url || '');
+      if (wv) { wv.loadURL(url); await waitForLoad(wv); }
+      return `đã mở ${url}`;
+    }
+    case 'search': {
+      const url = (settings.searchEngine || 'https://www.google.com/search?q=') + encodeURIComponent(args.query || '');
+      if (wv) { wv.loadURL(url); await waitForLoad(wv); }
+      return `đã tìm "${args.query}"`;
+    }
+    case 'click': return agentClick(args.text || '');
+    case 'type': return agentType(args.text || '', args.selector);
+    case 'scroll': return agentScroll(args.direction || 'down');
+    case 'read': return agentReadPage();
+    default: return 'hành động không hỗ trợ';
+  }
+}
+
+const AGENT_SYSTEM = `Bạn là AI Agent điều khiển trình duyệt Logs để hoàn thành mục tiêu của người dùng.
+Ở MỖI lượt chỉ trả về MỘT hành động dưới dạng JSON thuần (không markdown):
+{"thought":"suy nghĩ ngắn","action":"navigate|search|click|type|scroll|read|done","args":{...}}
+- navigate: {"url":"..."}
+- search: {"query":"..."}
+- click: {"text":"chữ trên nút/liên kết"}
+- type: {"text":"nội dung","selector":"(tùy chọn) CSS"}
+- scroll: {"direction":"down|up|top|bottom"}
+- read: {}
+- done: {"message":"kết quả cho người dùng"}
+Sau mỗi hành động bạn nhận được quan sát. Đạt mục tiêu thì dùng "done". Tối đa 8 bước.`;
+
+async function runAgent(goal) {
+  if (agentRunning) return;
+  agentRunning = true;
+  agentStopFlag = false;
+  el.agentRun.hidden = true;
+  el.agentStop.hidden = false;
+  el.agentLog.innerHTML = '';
+  agentLogAdd('goal', `🎯 ${goal}`);
+
+  const messages = [
+    { role: 'system', content: AGENT_SYSTEM },
+    { role: 'user', content: `Mục tiêu: ${goal}\nTrang hiện tại: ${activeTab()?.url || 'tab mới'}` }
+  ];
+
+  for (let step = 0; step < 8 && !agentStopFlag; step++) {
+    let res;
+    try { res = await logs.ai.complete(messages); } catch (err) { agentLogAdd('err', String(err)); break; }
+    if (!res.ok) { agentLogAdd('err', res.error || 'Lỗi AI'); break; }
+    const plan = parseJson(res.content);
+    if (!plan || !plan.action) { agentLogAdd('err', 'AI trả về không hợp lệ.'); break; }
+    if (plan.thought) agentLogAdd('think', `💭 ${plan.thought}`);
+    if (plan.action === 'done') { agentLogAdd('done', `✅ ${plan.args?.message || 'Hoàn thành.'}`); break; }
+    agentLogAdd('act', `▶ ${plan.action} ${JSON.stringify(plan.args || {})}`);
+    if (agentStopFlag) break;
+    const obs = await agentExecute(plan.action, plan.args || {});
+    agentLogAdd('obs', `↳ ${String(obs).slice(0, 400)}`);
+    messages.push({ role: 'assistant', content: JSON.stringify(plan) });
+    messages.push({ role: 'user', content: `Quan sát: ${String(obs).slice(0, 2000)}` });
+    if (step === 7) agentLogAdd('done', '⏹ Đã đạt giới hạn 8 bước.');
+  }
+  if (agentStopFlag) agentLogAdd('done', '⏹ Đã dừng.');
+  agentRunning = false;
+  el.agentRun.hidden = false;
+  el.agentStop.hidden = true;
+}
+
+el.agentBtn.onclick = () => { el.agentModal.hidden = false; setTimeout(() => el.agentGoal.focus(), 100); };
+el.agentModalClose.onclick = () => { el.agentModal.hidden = true; };
+el.agentModal.addEventListener('click', (e) => { if (e.target === el.agentModal) el.agentModal.hidden = true; });
+el.agentRun.onclick = () => { const g = el.agentGoal.value.trim(); if (g) runAgent(g); };
+el.agentGoal.addEventListener('keydown', (e) => { if (e.key === 'Enter') el.agentRun.click(); });
+el.agentStop.onclick = () => { agentStopFlag = true; };
+
 // ---------- Global shortcuts ----------
 function runShortcut(name) {
   switch (name) {
@@ -909,7 +1297,7 @@ function runShortcut(name) {
     case 'find': openFind(); break;
     case 'devtools': toggleDevtools(); break;
     case 'escape':
-      for (const m of [el.settingsModal, el.downloadsModal, el.bookmarksModal, el.storeModal]) {
+      for (const m of [el.settingsModal, el.downloadsModal, el.bookmarksModal, el.storeModal, el.agentModal]) {
         if (!m.hidden) { m.hidden = true; return; }
       }
       if (findActive) closeFind();

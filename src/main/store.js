@@ -9,6 +9,10 @@ const DEFAULTS = {
   bookmarks: [],
   downloadHistory: [],
   installedApps: [],
+  autoSummary: false,
+  adaptiveUi: false,
+  safeScan: true,
+  virusTotalKey: '',
   ai: {
     baseUrl: 'https://api.openai.com/v1',
     apiKey: '',
@@ -74,6 +78,16 @@ class Store {
     this.data.downloadHistory = [];
     this._save();
     return [];
+  }
+
+  setDownloadVerdict(filePath, verdict, reason) {
+    const entry = (this.data.downloadHistory || []).find((d) => d.path === filePath);
+    if (entry) {
+      entry.verdict = verdict;
+      entry.verdictReason = reason;
+      this._save();
+    }
+    return this.data.downloadHistory;
   }
 }
 

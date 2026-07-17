@@ -10,6 +10,7 @@ contextBridge.exposeInMainWorld('logs', {
 
   ai: {
     chat: (id, messages) => ipcRenderer.invoke('ai:chat', { id, messages }),
+    complete: (messages) => ipcRenderer.invoke('ai:complete', { messages }),
     abort: (id) => ipcRenderer.invoke('ai:abort', id),
     onDelta: (handler) => {
       const listener = (_e, payload) => handler(payload);
@@ -57,8 +58,10 @@ contextBridge.exposeInMainWorld('logs', {
     show: (id) => ipcRenderer.invoke('download:show', id),
     history: () => ipcRenderer.invoke('downloads:history'),
     clear: () => ipcRenderer.invoke('downloads:clear'),
+    setVerdict: (info) => ipcRenderer.invoke('downloads:setVerdict', info),
     openPath: (p) => ipcRenderer.invoke('path:open', p),
     showPath: (p) => ipcRenderer.invoke('path:show', p),
+    vtScan: (p) => ipcRenderer.invoke('file:vtscan', p),
     onStarted: (handler) => {
       const listener = (_e, payload) => handler(payload);
       ipcRenderer.on('download:started', listener);
