@@ -5,7 +5,8 @@ const path = require('path');
 const DEFAULTS = {
   homepage: 'https://www.google.com',
   searchEngine: 'https://www.google.com/search?q=',
-  theme: 'dark',
+  theme: 'light',
+  bookmarks: [],
   ai: {
     baseUrl: 'https://api.openai.com/v1',
     apiKey: '',

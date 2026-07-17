@@ -19,10 +19,30 @@ translate, or just chat.
 - **Bring your own key** — works with any OpenAI-compatible API (OpenAI,
   OpenRouter, Groq, local Ollama, …). Your key is stored locally on your
   machine, never bundled.
+- **New Tab start page** — a clean, branded page with a search box and quick
+  shortcuts.
+- **Bookmarks** — star the current page (☆) and manage saved sites from the
+  bookmarks bar; persisted locally.
+- **Find in page** — `Ctrl+F` opens an in-page search with next/previous and a
+  match counter.
+- **Light / dark theme** — toggle from the toolbar; your choice is remembered.
+- **Downloads** — a download bar shows progress and lets you open finished
+  files.
 - **Keyboard shortcuts** — `Ctrl+T` new tab, `Ctrl+W` close tab, `Ctrl+L`
-  focus omnibox, `Ctrl+R` reload, `Ctrl+J` toggle AI panel.
+  focus omnibox, `Ctrl+R` reload, `Ctrl+J` toggle AI panel, `Ctrl+D` bookmark,
+  `Ctrl+F` find in page.
 
-## Getting started
+## Download (Windows)
+
+Grab the latest `.exe` from the [**Releases**](https://github.com/Robertpham912/Logs/releases)
+page — no build tools required:
+
+- **`Logs-<version>-x64.exe`** — NSIS installer (installs Logs, adds Start Menu
+  and desktop shortcuts).
+- **`Logs-<version>-portable.exe`** — portable single file; run it directly with
+  no installation.
+
+## Getting started (from source)
 
 ```bash
 npm install
@@ -35,9 +55,22 @@ model (defaults target `https://api.openai.com/v1` with `gpt-4o-mini`).
 ## Development
 
 ```bash
-npm run dev     # launch with DevTools open
-npm run lint    # run ESLint
-npm run dist    # build a distributable (electron-builder)
+npm run dev        # launch with DevTools open
+npm run lint       # run ESLint
+npm run dist:win   # build Windows installer + portable .exe (needs Windows/wine)
+npm run dist:linux # build a Linux AppImage
+npm run dist       # build for the current platform
+```
+
+### Releasing
+
+Pushing a tag that starts with `v` triggers the GitHub Actions workflow
+(`.github/workflows/release.yml`): it builds the Windows installer and portable
+`.exe` on a Windows runner and publishes them to a GitHub Release automatically.
+
+```bash
+npm version patch      # bump version + create the git tag
+git push --follow-tags
 ```
 
 ## Architecture
@@ -51,8 +84,12 @@ src/
     ai.js        OpenAI-compatible streaming chat client
   renderer/
     index.html   browser chrome markup
-    styles.css   dark, animated UI
-    renderer.js  tabs, navigation, AI panel, settings
+    newtab.html  New Tab start page
+    styles.css   light/dark animated UI
+    renderer.js  tabs, navigation, AI panel, bookmarks, find, downloads, settings
+assets/
+  icon.png       app icon (Linux)
+  icon.ico       app icon (Windows)
 ```
 
 Web content is rendered in sandboxed `<webview>` tags; the renderer runs with
