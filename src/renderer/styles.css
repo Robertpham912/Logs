@@ -458,6 +458,165 @@ svg {
   border-radius: 8px;
 }
 
+/* ---------- Address bar star ---------- */
+.addr-btn {
+  width: 28px; height: 28px;
+  border: none;
+  background: transparent;
+  color: var(--text-faint);
+  border-radius: 50%;
+  cursor: pointer;
+  display: grid; place-items: center;
+  flex: 0 0 auto;
+  transition: background 0.15s, color 0.15s, transform 0.1s;
+}
+.addr-btn svg { width: 16px; height: 16px; }
+.addr-btn:hover { background: var(--surface-2); color: var(--text-dim); }
+.addr-btn:active { transform: scale(0.9); }
+.addr-btn.active { color: #f9ab00; }
+.addr-btn.active svg { fill: #f9ab00; }
+
+/* ---------- Bookmarks bar ---------- */
+.bookmarks-bar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 10px;
+  background: var(--toolbar);
+  border-bottom: 1px solid var(--stroke);
+  overflow-x: auto;
+  scrollbar-width: none;
+  min-height: 0;
+}
+.bookmarks-bar:empty { display: none; }
+.bookmarks-bar::-webkit-scrollbar { display: none; }
+.bookmark {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  color: var(--text-dim);
+  font-size: 12.5px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s;
+  max-width: 180px;
+}
+.bookmark:hover { background: var(--surface); color: var(--text); }
+.bookmark img { width: 15px; height: 15px; border-radius: 3px; flex: 0 0 auto; }
+.bookmark span { overflow: hidden; text-overflow: ellipsis; }
+.bookmark .bm-remove {
+  opacity: 0;
+  color: var(--text-faint);
+  border-radius: 50%;
+  width: 16px; height: 16px;
+  display: grid; place-items: center;
+}
+.bookmark:hover .bm-remove { opacity: 0.7; }
+.bookmark .bm-remove:hover { opacity: 1; background: rgba(0,0,0,0.08); }
+.bookmark .bm-remove svg { width: 10px; height: 10px; }
+
+/* ---------- Find bar ---------- */
+.findbar {
+  position: absolute;
+  top: 12px; right: 18px;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--toolbar);
+  border: 1px solid var(--stroke);
+  border-radius: 12px;
+  padding: 6px 8px;
+  box-shadow: var(--shadow);
+  animation: rise 0.18s var(--ease);
+}
+.findbar[hidden] { display: none; }
+.findbar input {
+  border: none;
+  outline: none;
+  background: none;
+  color: var(--text);
+  font-size: 13px;
+  width: 180px;
+  padding: 4px 6px;
+}
+.find-count { font-size: 12px; color: var(--text-faint); padding: 0 6px; white-space: nowrap; }
+
+/* ---------- Downloads bar ---------- */
+.downloads-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  background: var(--toolbar);
+  border-top: 1px solid var(--stroke);
+}
+.downloads-bar[hidden] { display: none; }
+.downloads-list { display: flex; gap: 10px; flex: 1; overflow-x: auto; scrollbar-width: none; }
+.downloads-list::-webkit-scrollbar { display: none; }
+.download-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 210px;
+  background: var(--surface);
+  border: 1px solid var(--stroke);
+  border-radius: 10px;
+  padding: 8px 12px;
+  animation: rise 0.2s var(--ease);
+}
+.download-item .dl-name {
+  font-size: 12.5px;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 240px;
+}
+.download-item .dl-name.done { cursor: pointer; }
+.download-item .dl-name.done:hover { color: var(--accent); text-decoration: underline; }
+.download-item .dl-meta { font-size: 11px; color: var(--text-faint); }
+.dl-progress {
+  height: 4px;
+  border-radius: 4px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.dl-progress > div {
+  height: 100%;
+  width: 0;
+  background: var(--accent-grad);
+  transition: width 0.2s var(--ease);
+}
+.download-item.done .dl-progress > div { width: 100% !important; background: #34a853; }
+.download-item.failed .dl-progress > div { width: 100% !important; background: var(--danger); }
+
+/* ---------- Dark theme ---------- */
+body.dark {
+  --bg: #202124;
+  --toolbar: #292a2d;
+  --content: #202124;
+  --surface: #35363a;
+  --surface-2: #3c4043;
+  --stroke: #3c4043;
+  --stroke-soft: #303134;
+  --text: #e8eaed;
+  --text-dim: #bdc1c6;
+  --text-faint: #9aa0a6;
+  --accent: #8ab4f8;
+  --accent-2: #b39dff;
+  --accent-grad: linear-gradient(120deg, #8ab4f8, #b39dff);
+  --danger: #f28b82;
+  --shadow: 0 8px 30px rgba(0, 0, 0, 0.55);
+}
+body.dark .tab:hover { background: rgba(255,255,255,0.06); }
+body.dark .tab-new:hover { background: rgba(255,255,255,0.06); }
+body.dark .msg.assistant .avatar,
+body.dark .ai-send,
+body.dark .btn-primary { color: #202124; }
+
 /* ---------- Animations ---------- */
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes blink { 0%, 60%, 100% { opacity: 0.25; } 30% { opacity: 1; } }

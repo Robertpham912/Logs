@@ -9,7 +9,9 @@
     "start": "electron .",
     "dev": "electron . --dev",
     "lint": "eslint src --ext .js",
-    "dist": "electron-builder"
+    "dist": "electron-builder",
+    "dist:win": "electron-builder --win",
+    "dist:linux": "electron-builder --linux"
   },
   "build": {
     "appId": "com.robertpham.logs",
@@ -19,17 +21,39 @@
       "assets/**/*"
     ],
     "directories": {
-      "output": "dist"
+      "output": "dist",
+      "buildResources": "assets"
+    },
+    "win": {
+      "target": [
+        { "target": "nsis", "arch": ["x64"] },
+        { "target": "portable", "arch": ["x64"] }
+      ],
+      "icon": "assets/icon.ico",
+      "artifactName": "${productName}-${version}-${arch}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Logs"
+    },
+    "portable": {
+      "artifactName": "${productName}-${version}-portable.${ext}"
     },
     "linux": {
       "target": [
         "AppImage"
       ],
+      "icon": "assets/icon.png",
       "category": "Network"
     }
   },
   "devDependencies": {
     "electron": "^31.7.7",
+    "electron-builder": "^24.13.3",
     "eslint": "^8.57.1"
   }
 }

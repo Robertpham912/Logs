@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <title>Tab mới</title>
+  <style>
+    :root {
+      --accent: #1a73e8;
+      --accent-2: #7b5cff;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; }
+    body {
+      font-family: "Inter", "Segoe UI", Roboto, system-ui, sans-serif;
+      background:
+        radial-gradient(1200px 600px at 50% -10%, #eaf0ff 0%, #ffffff 55%);
+      color: #202124;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 34px;
+      padding: 40px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      user-select: none;
+    }
+    .brand .logo {
+      width: 56px; height: 56px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: grid; place-items: center;
+      color: #fff;
+      box-shadow: 0 10px 30px rgba(26, 115, 232, 0.35);
+    }
+    .brand .logo svg { width: 30px; height: 30px; fill: none; stroke: #fff; stroke-width: 2.2; }
+    .brand h1 {
+      font-size: 38px;
+      font-weight: 800;
+      letter-spacing: -1px;
+      background: linear-gradient(120deg, var(--accent), var(--accent-2));
+      -webkit-background-clip: text; background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    form.search {
+      width: min(620px, 92vw);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: #fff;
+      border: 1px solid #e5e7eb;
+      border-radius: 999px;
+      padding: 6px 8px 6px 20px;
+      box-shadow: 0 6px 24px rgba(32, 33, 36, 0.10);
+      transition: box-shadow 0.2s, border-color 0.2s;
+    }
+    form.search:focus-within {
+      box-shadow: 0 8px 30px rgba(26, 115, 232, 0.20);
+      border-color: #c9d6ff;
+    }
+    form.search svg.glass { width: 20px; height: 20px; fill: none; stroke: #80868b; stroke-width: 2; }
+    form.search input {
+      flex: 1;
+      border: none;
+      outline: none;
+      font-size: 16px;
+      background: none;
+      color: #202124;
+      padding: 12px 0;
+    }
+    form.search button {
+      border: none;
+      background: linear-gradient(120deg, var(--accent), var(--accent-2));
+      color: #fff;
+      font-weight: 600;
+      font-size: 14px;
+      padding: 11px 22px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: filter 0.15s, transform 0.1s;
+    }
+    form.search button:hover { filter: brightness(1.06); }
+    form.search button:active { transform: scale(0.97); }
+    .shortcuts {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+      justify-content: center;
+      max-width: 640px;
+    }
+    .shortcut {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      width: 84px;
+      text-decoration: none;
+      color: #5f6368;
+      font-size: 12.5px;
+    }
+    .shortcut .tile {
+      width: 56px; height: 56px;
+      border-radius: 18px;
+      background: #fff;
+      border: 1px solid #eceef1;
+      display: grid; place-items: center;
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--accent);
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+    .shortcut:hover .tile { transform: translateY(-3px); box-shadow: 0 8px 20px rgba(32,33,36,0.12); }
+    .tip { color: #9aa0a6; font-size: 13px; }
+    .tip b { color: var(--accent); }
+
+    body.dark {
+      background:
+        radial-gradient(1200px 600px at 50% -10%, #2a2d3a 0%, #202124 55%);
+      color: #e8eaed;
+    }
+    body.dark form.search { background: #292a2d; border-color: #3c4043; box-shadow: 0 6px 24px rgba(0,0,0,0.4); }
+    body.dark form.search input { color: #e8eaed; }
+    body.dark form.search svg.glass { stroke: #9aa0a6; }
+    body.dark .shortcut { color: #bdc1c6; }
+    body.dark .shortcut .tile { background: #292a2d; border-color: #3c4043; }
+    body.dark .tip { color: #80868b; }
+  </style>
+</head>
+<body>
+  <div class="brand">
+    <div class="logo">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3l1.6 3.8L17 8l-3.4 1.2L12 13l-1.6-3.8L7 8l3.4-1.2z"/></svg>
+    </div>
+    <h1>Logs</h1>
+  </div>
+
+  <form class="search" id="searchForm">
+    <svg class="glass" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+    <input id="q" type="text" placeholder="Tìm với Google hoặc nhập địa chỉ" autofocus autocomplete="off" spellcheck="false" />
+    <button type="submit">Tìm</button>
+  </form>
+
+  <div class="shortcuts">
+    <a class="shortcut" href="https://www.youtube.com"><div class="tile" style="color:#ff0000">▶</div><span>YouTube</span></a>
+    <a class="shortcut" href="https://github.com"><div class="tile" style="color:#111">GH</div><span>GitHub</span></a>
+    <a class="shortcut" href="https://mail.google.com"><div class="tile" style="color:#ea4335">✉</div><span>Gmail</span></a>
+    <a class="shortcut" href="https://www.wikipedia.org"><div class="tile" style="color:#000">W</div><span>Wikipedia</span></a>
+    <a class="shortcut" href="https://maps.google.com"><div class="tile" style="color:#34a853">◎</div><span>Maps</span></a>
+  </div>
+
+  <p class="tip">Mẹo: nhấn <b>Ctrl&nbsp;+&nbsp;J</b> để mở Trợ lý AI, hỏi về trang bạn đang xem.</p>
+
+  <script>
+    if (new URLSearchParams(location.search).get('theme') === 'dark') {
+      document.body.classList.add('dark');
+    }
+    const form = document.getElementById('searchForm');
+    const q = document.getElementById('q');
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const text = q.value.trim();
+      if (!text) return;
+      const looksLikeUrl = /^https?:\/\//i.test(text) ||
+        (/^[^\s]+\.[^\s]{2,}(\/.*)?$/.test(text) && !text.includes(' '));
+      const dest = looksLikeUrl
+        ? (/^https?:\/\//i.test(text) ? text : 'https://' + text)
+        : 'https://www.google.com/search?q=' + encodeURIComponent(text);
+      location.href = dest;
+    });
+  </script>
+</body>
+</html>
