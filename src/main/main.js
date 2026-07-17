@@ -268,7 +268,7 @@ function registerIpc() {
 }
 
 function registerDownloads() {
-  session.defaultSession.on('will-download', (_event, item) => {
+  const onWillDownload = (_event, item) => {
     const id = `d${++downloadSeq}`;
     const send = (channel, payload) => {
       if (mainWindow && !mainWindow.isDestroyed()) {
@@ -310,5 +310,10 @@ function registerDownloads() {
         size: item.getTotalBytes()
       });
     });
-  });
+  };
+
+  // Attach to the default session AND the persisted partition used by <webview>
+  // tabs, otherwise downloads triggered while browsing are never tracked.
+  session.defaultSession.on('will-download', onWillDownload);
+  session.fromPartition('persist:logs').on('will-download', onWillDownload);
 }
