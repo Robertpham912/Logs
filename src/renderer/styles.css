@@ -1,28 +1,28 @@
 :root {
-  --app-bg: linear-gradient(155deg, #eef1fb 0%, #f3edfc 46%, #fdeef6 100%);
-  --toolbar: rgba(255, 255, 255, 0.62);
-  --toolbar-strong: rgba(255, 255, 255, 0.82);
-  --content: #ffffff;
-  --surface: rgba(255, 255, 255, 0.55);
-  --surface-2: rgba(28, 27, 46, 0.06);
-  --surface-hover: rgba(28, 27, 46, 0.08);
-  --stroke: rgba(28, 27, 46, 0.10);
-  --stroke-soft: rgba(28, 27, 46, 0.06);
-  --glass-border: rgba(255, 255, 255, 0.7);
-  --text: #1c1b2e;
-  --text-dim: #54536b;
-  --text-faint: #8b8aa3;
+  --app-bg: #F7F5FC;
+  --toolbar: #FFFFFF;
+  --toolbar-strong: #FFFFFF;
+  --content: #FFFFFF;
+  --surface: #F3EEFA;
+  --surface-2: #ECE6F5;
+  --surface-hover: #E9E2F6;
+  --stroke: #DDD5EF;
+  --stroke-soft: #EAE4F6;
+  --glass-border: #FFFFFF;
+  --text: #1C1B1F;
+  --text-dim: #49454F;
+  --text-faint: #79747E;
   --accent: #6d5efc;
   --accent-2: #c04be6;
   --accent-grad: linear-gradient(120deg, #6d5efc, #c04be6);
   --accent-soft: rgba(109, 94, 252, 0.12);
-  --accent-glow: 0 8px 22px rgba(109, 94, 252, 0.38);
-  --danger: #e5484d;
-  --radius: 16px;
-  --radius-sm: 11px;
-  --shadow: 0 24px 70px rgba(60, 40, 120, 0.28);
-  --shadow-sm: 0 6px 22px rgba(60, 40, 120, 0.14);
-  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --accent-glow: 0 1px 2px rgba(109, 94, 252, 0.24), 0 3px 8px rgba(109, 94, 252, 0.16);
+  --danger: #ba1a1a;
+  --radius: 20px;
+  --radius-sm: 12px;
+  --shadow: 0 2px 6px rgba(28, 27, 46, 0.10), 0 10px 28px rgba(28, 27, 46, 0.14);
+  --shadow-sm: 0 1px 2px rgba(28, 27, 46, 0.08), 0 3px 10px rgba(28, 27, 46, 0.10);
+  --ease: cubic-bezier(0.2, 0, 0, 1);
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -34,7 +34,7 @@ html, body, #app {
 }
 
 body {
-  font-family: "Inter", "Segoe UI", Roboto, system-ui, -apple-system, sans-serif;
+  font-family: "Roboto", "Google Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
   background: var(--app-bg);
   color: var(--text);
   font-size: 14px;
@@ -108,13 +108,11 @@ svg {
   user-select: none;
   -webkit-app-region: no-drag;
 }
-.tab:hover { background: rgba(255, 255, 255, 0.45); color: var(--text); }
+.tab:hover { background: var(--surface-hover); color: var(--text); }
 .tab.active {
   background: var(--toolbar-strong);
   color: var(--text);
   box-shadow: 0 -1px 0 var(--glass-border) inset, var(--shadow-sm);
-  -webkit-backdrop-filter: blur(24px) saturate(180%);
-  backdrop-filter: blur(24px) saturate(180%);
 }
 .tab.active::after {
   content: "";
@@ -169,7 +167,7 @@ svg {
   -webkit-app-region: no-drag;
   flex: 0 0 auto;
 }
-.tab-new:hover { background: rgba(255, 255, 255, 0.55); color: var(--accent); }
+.tab-new:hover { background: var(--surface-hover); color: var(--accent); }
 .tab-new:active { transform: scale(0.9); }
 .drag-space { flex: 1; height: 38px; }
 
@@ -181,8 +179,6 @@ svg {
   padding: 8px 14px;
   background: var(--toolbar);
   border-bottom: 1px solid var(--stroke-soft);
-  -webkit-backdrop-filter: blur(24px) saturate(180%);
-  backdrop-filter: blur(24px) saturate(180%);
 }
 .nav-buttons, .tool-actions { display: flex; gap: 3px; }
 
@@ -280,8 +276,6 @@ svg {
   flex-direction: column;
   overflow: hidden;
   transition: width 0.3s var(--ease);
-  -webkit-backdrop-filter: blur(28px) saturate(180%);
-  backdrop-filter: blur(28px) saturate(180%);
 }
 .ai-panel.open { width: 392px; }
 
@@ -426,8 +420,6 @@ svg {
   position: fixed;
   inset: 0;
   background: rgba(24, 20, 45, 0.42);
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
   display: grid;
   place-items: center;
   z-index: 100;
@@ -443,8 +435,6 @@ svg {
   border: 1px solid var(--glass-border);
   border-radius: 22px;
   box-shadow: var(--shadow);
-  -webkit-backdrop-filter: blur(30px) saturate(180%);
-  backdrop-filter: blur(30px) saturate(180%);
   animation: pop 0.28s var(--ease);
 }
 .modal-head {
@@ -553,8 +543,6 @@ svg {
   overflow-x: auto;
   scrollbar-width: none;
   min-height: 0;
-  -webkit-backdrop-filter: blur(24px) saturate(180%);
-  backdrop-filter: blur(24px) saturate(180%);
 }
 .bookmarks-bar:empty { display: none; }
 .bookmarks-bar::-webkit-scrollbar { display: none; }
@@ -599,8 +587,6 @@ svg {
   border-radius: 14px;
   padding: 7px 9px;
   box-shadow: var(--shadow);
-  -webkit-backdrop-filter: blur(28px) saturate(180%);
-  backdrop-filter: blur(28px) saturate(180%);
   animation: pop 0.2s var(--ease);
 }
 .findbar[hidden] { display: none; }
@@ -623,8 +609,6 @@ svg {
   padding: 10px 14px;
   background: var(--toolbar);
   border-top: 1px solid var(--stroke-soft);
-  -webkit-backdrop-filter: blur(24px) saturate(180%);
-  backdrop-filter: blur(24px) saturate(180%);
 }
 .downloads-bar[hidden] { display: none; }
 .downloads-list { display: flex; gap: 10px; flex: 1; overflow-x: auto; scrollbar-width: none; }
@@ -670,26 +654,26 @@ svg {
 
 /* ---------- Dark theme ---------- */
 body.dark {
-  --app-bg: linear-gradient(155deg, #0c0d18 0%, #150f28 52%, #1b0f24 100%);
-  --toolbar: rgba(26, 24, 42, 0.55);
-  --toolbar-strong: rgba(32, 29, 52, 0.85);
-  --content: #0e0f1a;
-  --surface: rgba(255, 255, 255, 0.06);
-  --surface-2: rgba(255, 255, 255, 0.08);
-  --surface-hover: rgba(255, 255, 255, 0.10);
-  --stroke: rgba(255, 255, 255, 0.12);
-  --stroke-soft: rgba(255, 255, 255, 0.07);
-  --glass-border: rgba(255, 255, 255, 0.12);
-  --text: #eceaf6;
-  --text-dim: #b7b5cc;
-  --text-faint: #86849e;
+  --app-bg: #141218;
+  --toolbar: #1D1B20;
+  --toolbar-strong: #211F26;
+  --content: #141218;
+  --surface: #251F2E;
+  --surface-2: #2B2530;
+  --surface-hover: #322C38;
+  --stroke: rgba(255, 255, 255, 0.14);
+  --stroke-soft: rgba(255, 255, 255, 0.08);
+  --glass-border: rgba(255, 255, 255, 0.14);
+  --text: #E6E0E9;
+  --text-dim: #CAC4D0;
+  --text-faint: #938F99;
   --accent: #9d8bff;
   --accent-2: #e08be0;
   --accent-grad: linear-gradient(120deg, #9d8bff, #e08be0);
   --accent-soft: rgba(157, 139, 255, 0.16);
-  --accent-glow: 0 8px 22px rgba(157, 139, 255, 0.32);
-  --shadow: 0 24px 70px rgba(0, 0, 0, 0.6);
-  --shadow-sm: 0 6px 22px rgba(0, 0, 0, 0.4);
+  --accent-glow: 0 1px 2px rgba(157, 139, 255, 0.3), 0 3px 10px rgba(157, 139, 255, 0.2);
+  --shadow: 0 2px 6px rgba(0, 0, 0, 0.45), 0 10px 28px rgba(0, 0, 0, 0.4);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35), 0 3px 10px rgba(0, 0, 0, 0.3);
 }
 body.dark .tab:hover { background: rgba(255, 255, 255, 0.06); }
 body.dark .tab-new:hover { background: rgba(255, 255, 255, 0.08); }
