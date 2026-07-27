@@ -149,6 +149,12 @@ app.on('web-contents-created', (_event, contents) => {
 app.whenReady().then(() => {
   store = new Store();
 
+  // Remove the default OS-native application menu (File/Edit/View/Window/Help) —
+  // the app already has its own in-page toolbar, so the native menu bar is
+  // redundant clutter. Right-click context menus (built above) still work fine
+  // since those are built manually via Menu.buildFromTemplate(...).popup().
+  Menu.setApplicationMenu(null);
+
   // Present a modern desktop UA so sites don't serve the Electron fallback.
   const ua = session.defaultSession.getUserAgent()
     .replace(/Electron\/[\d.]+ /, '')
